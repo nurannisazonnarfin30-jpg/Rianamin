@@ -1,0 +1,13 @@
+<resources>
+    <string name="app_name">Kas Line 82</string>
+    <string name="company_name">PT. Chutex Internasional Indonesia</string>
+    <string name="app_subtitle">Rekap Uang Kas Terkumpul &amp; NPK</string>
+    <string name="sign_in_title">Kas Rekapan Line 82</string>
+    <string name="sign_in_subtitle">Kelola uang kas terkumpul Line 82, data NPK karyawan, bukti foto transaksi, pembayaran QRIS &amp; DANA, serta ekspor Excel &amp; CSV.</string>
+    <string name="sign_in_google">Masuk dengan Google</string>
+    <string name="nav_kas">Kas</string>
+    <string name="nav_rekap">Rekap</string>
+    <string name="nav_bayar">Bayar</string>
+    <string name="nav_bukti">Bukti</string>
+    <string name="nav_karyawan">Karyawan</string>
+</resources>

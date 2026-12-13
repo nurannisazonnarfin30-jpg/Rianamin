@@ -1,0 +1,287 @@
+{
+  "entities": {
+    "SpaceDirectory": {
+      "title": "SpaceDirectory",
+      "description": "Indeks kode akses Line 82 tanpa data sensitif untuk membantu anggota tim menemukan ruang kas.",
+      "type": "object",
+      "properties": {
+        "spaceId": { "type": "string" },
+        "spaceCode": { "type": "string" },
+        "namaLine": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["spaceId", "spaceCode", "namaLine", "adminUid", "createdAt"]
+    },
+    "KasSpace": {
+      "title": "KasSpace",
+      "description": "Ruang kas Line 82 bersama dengan daftar UID anggota, admin, serta konfigurasi QRIS dan E-Wallet.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "adminEmail": { "type": "string" },
+        "spaceCode": { "type": "string" },
+        "namaLine": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "qrisMerchantName": { "type": "string" },
+        "qrisPayload": { "type": "string" },
+        "ewalletDana": { "type": "string" },
+        "ewalletDanaName": { "type": "string" },
+        "ewalletOvo": { "type": "string" },
+        "ewalletGopay": { "type": "string" },
+        "ewalletShopeePay": { "type": "string" },
+        "adminPinHash": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "adminUid",
+        "adminEmail",
+        "spaceCode",
+        "namaLine",
+        "memberUids",
+        "qrisMerchantName",
+        "qrisPayload",
+        "ewalletDana",
+        "ewalletDanaName",
+        "ewalletOvo",
+        "ewalletGopay",
+        "ewalletShopeePay",
+        "adminPinHash",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "JoinRequest": {
+      "title": "JoinRequest",
+      "description": "Permintaan akses User (cek online tanpa ubah data) untuk bergabung ke ruang kas Line 82.",
+      "type": "object",
+      "properties": {
+        "spaceId": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "requesterUid": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "nama": { "type": "string" },
+        "npk": { "type": "string" },
+        "username": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "spaceId",
+        "adminUid",
+        "requesterUid",
+        "email",
+        "nama",
+        "npk",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Karyawan Line 82 dengan nama, nomor NPK, bagian/shift, dan gaji kotor bulanan.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "nama": { "type": "string" },
+        "npk": { "type": "string" },
+        "bagian": { "type": "string" },
+        "gajiKotor": { "type": "integer" },
+        "aktif": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "adminUid",
+        "memberUids",
+        "nama",
+        "npk",
+        "bagian",
+        "gajiKotor",
+        "aktif",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CashTransaction": {
+      "title": "CashTransaction",
+      "description": "Catatan transaksi kas Line 82 (potongan kas karyawan, kas masuk, dan kas keluar).",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "karyawanId": { "type": "string" },
+        "namaKaryawan": { "type": "string" },
+        "npkKaryawan": { "type": "string" },
+        "jenis": { "type": "string", "enum": ["POTONGAN_KAS", "KAS_MASUK", "KAS_KELUAR"] },
+        "nominal": { "type": "integer" },
+        "bulanTahun": { "type": "string" },
+        "tanggalIso": { "type": "string" },
+        "keterangan": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "adminUid",
+        "memberUids",
+        "karyawanId",
+        "namaKaryawan",
+        "npkKaryawan",
+        "jenis",
+        "nominal",
+        "bulanTahun",
+        "tanggalIso",
+        "keterangan",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CashPayment": {
+      "title": "CashPayment",
+      "description": "Konfirmasi pembayaran kas karyawan via QRIS atau E-Wallet (DANA, OVO, GoPay, ShopeePay).",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "payerUid": { "type": "string" },
+        "karyawanId": { "type": "string" },
+        "namaKaryawan": { "type": "string" },
+        "npkKaryawan": { "type": "string" },
+        "metode": { "type": "string", "enum": ["QRIS", "DANA", "OVO", "GOPAY", "SHOPEEPAY"] },
+        "nominal": { "type": "integer" },
+        "bulanTahun": { "type": "string" },
+        "tanggalIso": { "type": "string" },
+        "referensi": { "type": "string" },
+        "status": { "type": "string", "enum": ["MENUNGGU_VERIFIKASI", "DISETUJUI", "DITOLAK"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "adminUid",
+        "memberUids",
+        "payerUid",
+        "karyawanId",
+        "namaKaryawan",
+        "npkKaryawan",
+        "metode",
+        "nominal",
+        "bulanTahun",
+        "tanggalIso",
+        "referensi",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "TransactionProof": {
+      "title": "TransactionProof",
+      "description": "Bukti foto transaksi kas, nota pengeluaran, atau transfer pembayaran QRIS/E-Wallet Line 82.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "uploaderUid": { "type": "string" },
+        "uploaderName": { "type": "string" },
+        "karyawanId": { "type": "string" },
+        "namaKaryawan": { "type": "string" },
+        "npkKaryawan": { "type": "string" },
+        "kategori": { "type": "string", "enum": ["TRANSAKSI_KAS", "PEMBAYARAN_DANA", "PEMBAYARAN_QRIS", "NOTA_PENGELUARAN"] },
+        "nominal": { "type": "integer" },
+        "bulanTahun": { "type": "string" },
+        "tanggalIso": { "type": "string" },
+        "catatan": { "type": "string" },
+        "linkedTransactionId": { "type": "string" },
+        "photoBase64": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "adminUid",
+        "memberUids",
+        "uploaderUid",
+        "uploaderName",
+        "karyawanId",
+        "namaKaryawan",
+        "npkKaryawan",
+        "kategori",
+        "nominal",
+        "bulanTahun",
+        "tanggalIso",
+        "catatan",
+        "linkedTransactionId",
+        "photoBase64",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "UserAccount": {
+      "title": "UserAccount",
+      "description": "Akun username & password yang dibuat sendiri oleh User untuk akses cek online Line 82.",
+      "type": "object",
+      "properties": {
+        "adminUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "ownerUid": { "type": "string" },
+        "username": { "type": "string" },
+        "passwordHash": { "type": "string" },
+        "nama": { "type": "string" },
+        "npk": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "adminUid",
+        "memberUids",
+        "ownerUid",
+        "username",
+        "passwordHash",
+        "nama",
+        "npk",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/spaceDirectory/{spaceCode}": {
+      "schema": { "$ref": "#/entities/SpaceDirectory" },
+      "description": "Lookup kode ruang Line 82."
+    },
+    "/spaces/{spaceId}": {
+      "schema": { "$ref": "#/entities/KasSpace" },
+      "description": "Ruang kerja kas Line 82 bersama (Admin & User)."
+    },
+    "/spaces/{spaceId}/joinRequests/{requesterUid}": {
+      "schema": { "$ref": "#/entities/JoinRequest" },
+      "description": "Permintaan akses baca online untuk anggota tim."
+    },
+    "/spaces/{spaceId}/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Daftar karyawan Line 82."
+    },
+    "/spaces/{spaceId}/transactions/{transactionId}": {
+      "schema": { "$ref": "#/entities/CashTransaction" },
+      "description": "Buku kas dan potongan kas Line 82."
+    },
+    "/spaces/{spaceId}/payments/{paymentId}": {
+      "schema": { "$ref": "#/entities/CashPayment" },
+      "description": "Riwayat pembayaran QRIS dan E-Wallet."
+    },
+    "/spaces/{spaceId}/proofs/{proofId}": {
+      "schema": { "$ref": "#/entities/TransactionProof" },
+      "description": "Galeri bukti foto transaksi dan nota kas Line 82."
+    },
+    "/spaces/{spaceId}/userAccounts/{accountId}": {
+      "schema": { "$ref": "#/entities/UserAccount" },
+      "description": "Daftar username & password user cek online Line 82."
+    }
+  }
+}

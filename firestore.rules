@@ -1,0 +1,534 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidMemberUids(listData, adminUid) {
+      return listData is list &&
+             listData.size() >= 1 &&
+             listData.size() <= 200 &&
+             listData[0] is string &&
+             adminUid in listData;
+    }
+
+    function isSpaceAdmin(spaceId) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/spaces/$(spaceId)) &&
+             get(/databases/$(database)/documents/spaces/$(spaceId)).data.adminUid == request.auth.uid;
+    }
+
+    function isSpaceMember(spaceId) {
+      return isSignedIn() &&
+             exists(/databases/$(database)/documents/spaces/$(spaceId)) &&
+             (
+               get(/databases/$(database)/documents/spaces/$(spaceId)).data.adminUid == request.auth.uid ||
+               request.auth.uid in get(/databases/$(database)/documents/spaces/$(spaceId)).data.memberUids
+             );
+    }
+
+    function isValidDirectory(data, spaceCode) {
+      return data.spaceId is string &&
+             isValidId(data.spaceId) &&
+             data.spaceCode is string &&
+             data.spaceCode == spaceCode &&
+             data.spaceCode.size() >= 4 &&
+             data.spaceCode.size() <= 32 &&
+             data.namaLine is string &&
+             data.namaLine.size() >= 1 &&
+             data.namaLine.size() <= 60 &&
+             data.adminUid is string &&
+             data.adminUid.size() >= 1 &&
+             data.adminUid.size() <= 128 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time;
+    }
+
+    function isValidSpace(data) {
+      return data.adminUid is string &&
+             data.adminUid.size() >= 1 &&
+             data.adminUid.size() <= 128 &&
+             data.adminEmail is string &&
+             data.adminEmail.size() <= 120 &&
+             data.spaceCode is string &&
+             data.spaceCode.size() >= 4 &&
+             data.spaceCode.size() <= 32 &&
+             data.namaLine is string &&
+             data.namaLine.size() >= 1 &&
+             data.namaLine.size() <= 60 &&
+             isValidMemberUids(data.memberUids, data.adminUid) &&
+             data.qrisMerchantName is string &&
+             data.qrisMerchantName.size() <= 80 &&
+             data.qrisPayload is string &&
+             data.qrisPayload.size() <= 512 &&
+             data.ewalletDana is string &&
+             data.ewalletDana.size() <= 50 &&
+             (!('ewalletDanaName' in data) || (data.ewalletDanaName is string && data.ewalletDanaName.size() <= 80)) &&
+             data.ewalletOvo is string &&
+             data.ewalletOvo.size() <= 50 &&
+             data.ewalletGopay is string &&
+             data.ewalletGopay.size() <= 50 &&
+             data.ewalletShopeePay is string &&
+             data.ewalletShopeePay.size() <= 50 &&
+             (!('adminPinHash' in data) || (data.adminPinHash is string && data.adminPinHash.size() <= 128)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidJoinRequest(data, spaceId, requesterUid) {
+      return data.spaceId is string &&
+             data.spaceId == spaceId &&
+             data.spaceId.size() <= 128 &&
+             data.adminUid is string &&
+             data.adminUid.size() >= 1 &&
+             data.adminUid.size() <= 128 &&
+             data.requesterUid is string &&
+             data.requesterUid == requesterUid &&
+             data.requesterUid.size() <= 128 &&
+             data.email is string &&
+             data.email.size() <= 120 &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             data.nama is string &&
+             data.nama.size() >= 1 &&
+             data.nama.size() <= 80 &&
+             data.npk is string &&
+             data.npk.size() >= 1 &&
+             data.npk.size() <= 30 &&
+             (!('username' in data) || (data.username is string && data.username.size() <= 40)) &&
+             (!('passwordHash' in data) || (data.passwordHash is string && data.passwordHash.size() <= 128)) &&
+             data.status is string &&
+             data.status.size() <= 20 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidEmployee(data, adminUid) {
+      return data.adminUid is string &&
+             data.adminUid == adminUid &&
+             data.adminUid.size() <= 128 &&
+             isValidMemberUids(data.memberUids, adminUid) &&
+             data.nama is string &&
+             data.nama.size() >= 1 &&
+             data.nama.size() <= 80 &&
+             data.npk is string &&
+             data.npk.size() >= 1 &&
+             data.npk.size() <= 30 &&
+             data.bagian is string &&
+             data.bagian.size() <= 50 &&
+             data.gajiKotor is int &&
+             data.gajiKotor >= 0 &&
+             data.gajiKotor <= 1000000000 &&
+             data.aktif is bool &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidTransaction(data, adminUid) {
+      return data.adminUid is string &&
+             data.adminUid == adminUid &&
+             data.adminUid.size() <= 128 &&
+             isValidMemberUids(data.memberUids, adminUid) &&
+             data.karyawanId is string &&
+             data.karyawanId.size() <= 128 &&
+             (data.karyawanId == '' || isValidId(data.karyawanId)) &&
+             data.namaKaryawan is string &&
+             data.namaKaryawan.size() <= 80 &&
+             data.npkKaryawan is string &&
+             data.npkKaryawan.size() <= 30 &&
+             data.jenis is string &&
+             data.jenis.size() <= 30 &&
+             data.jenis in ['POTONGAN_KAS', 'KAS_MASUK', 'KAS_KELUAR'] &&
+             data.nominal is int &&
+             data.nominal > 0 &&
+             data.nominal <= 1000000000 &&
+             data.bulanTahun is string &&
+             data.bulanTahun.size() == 7 &&
+             data.bulanTahun.matches('^[0-9]{4}-[0-9]{2}$') &&
+             data.tanggalIso is string &&
+             data.tanggalIso.size() == 10 &&
+             data.tanggalIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             data.keterangan is string &&
+             data.keterangan.size() <= 200 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidPayment(data) {
+      return data.adminUid is string &&
+             data.adminUid.size() >= 1 &&
+             data.adminUid.size() <= 128 &&
+             isValidMemberUids(data.memberUids, data.adminUid) &&
+             data.payerUid is string &&
+             data.payerUid.size() >= 1 &&
+             data.payerUid.size() <= 128 &&
+             data.karyawanId is string &&
+             data.karyawanId.size() <= 128 &&
+             (data.karyawanId == '' || isValidId(data.karyawanId)) &&
+             data.namaKaryawan is string &&
+             data.namaKaryawan.size() >= 1 &&
+             data.namaKaryawan.size() <= 80 &&
+             data.npkKaryawan is string &&
+             data.npkKaryawan.size() >= 1 &&
+             data.npkKaryawan.size() <= 30 &&
+             data.metode is string &&
+             data.metode.size() <= 20 &&
+             data.metode in ['QRIS', 'DANA', 'OVO', 'GOPAY', 'SHOPEEPAY'] &&
+             data.nominal is int &&
+             data.nominal > 0 &&
+             data.nominal <= 1000000000 &&
+             data.bulanTahun is string &&
+             data.bulanTahun.size() == 7 &&
+             data.bulanTahun.matches('^[0-9]{4}-[0-9]{2}$') &&
+             data.tanggalIso is string &&
+             data.tanggalIso.size() == 10 &&
+             data.tanggalIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             data.referensi is string &&
+             data.referensi.size() <= 120 &&
+             data.status is string &&
+             data.status.size() <= 30 &&
+             data.status in ['MENUNGGU_VERIFIKASI', 'DISETUJUI', 'DITOLAK'] &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidProof(data) {
+      return data.adminUid is string &&
+             data.adminUid.size() >= 1 &&
+             data.adminUid.size() <= 128 &&
+             isValidMemberUids(data.memberUids, data.adminUid) &&
+             data.uploaderUid is string &&
+             data.uploaderUid.size() >= 1 &&
+             data.uploaderUid.size() <= 128 &&
+             data.uploaderName is string &&
+             data.uploaderName.size() <= 80 &&
+             data.karyawanId is string &&
+             data.karyawanId.size() <= 128 &&
+             (data.karyawanId == '' || isValidId(data.karyawanId)) &&
+             data.namaKaryawan is string &&
+             data.namaKaryawan.size() <= 80 &&
+             data.npkKaryawan is string &&
+             data.npkKaryawan.size() <= 30 &&
+             data.kategori is string &&
+             data.kategori.size() <= 30 &&
+             data.kategori in ['TRANSAKSI_KAS', 'PEMBAYARAN_DANA', 'PEMBAYARAN_QRIS', 'NOTA_PENGELUARAN'] &&
+             data.nominal is int &&
+             data.nominal >= 0 &&
+             data.nominal <= 1000000000 &&
+             data.bulanTahun is string &&
+             data.bulanTahun.size() == 7 &&
+             data.bulanTahun.matches('^[0-9]{4}-[0-9]{2}$') &&
+             data.tanggalIso is string &&
+             data.tanggalIso.size() == 10 &&
+             data.tanggalIso.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$') &&
+             data.catatan is string &&
+             data.catatan.size() <= 200 &&
+             data.linkedTransactionId is string &&
+             data.linkedTransactionId.size() <= 128 &&
+             (data.linkedTransactionId == '' || isValidId(data.linkedTransactionId)) &&
+             data.photoBase64 is string &&
+             data.photoBase64.size() >= 16 &&
+             data.photoBase64.size() <= 350000 &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    function isValidUserAccount(data) {
+      return data.adminUid is string &&
+             data.adminUid.size() >= 1 &&
+             data.adminUid.size() <= 128 &&
+             isValidMemberUids(data.memberUids, data.adminUid) &&
+             data.ownerUid is string &&
+             data.ownerUid.size() >= 1 &&
+             data.ownerUid.size() <= 128 &&
+             data.username is string &&
+             data.username.size() >= 3 &&
+             data.username.size() <= 40 &&
+             data.username.matches('^[a-zA-Z0-9._\\-]+$') &&
+             data.passwordHash is string &&
+             data.passwordHash.size() == 64 &&
+             data.nama is string &&
+             data.nama.size() >= 1 &&
+             data.nama.size() <= 80 &&
+             data.npk is string &&
+             data.npk.size() >= 1 &&
+             data.npk.size() <= 30 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 120)) &&
+             (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+             data.createdAt is timestamp &&
+             data.createdAt <= request.time &&
+             data.updatedAt is timestamp &&
+             data.updatedAt <= request.time;
+    }
+
+    match /spaceDirectory/{spaceCode} {
+      // Single-doc lookup by exact spaceCode only; list blocked
+      allow get: if isSignedIn() && isValidId(spaceCode);
+      allow list: if false;
+      allow create: if isSignedIn() &&
+                       isValidId(spaceCode) &&
+                       incoming().adminUid == request.auth.uid &&
+                       incoming().keys().hasAll(['spaceId', 'spaceCode', 'namaLine', 'adminUid', 'createdAt']) &&
+                       incoming().keys().hasOnly(['spaceId', 'spaceCode', 'namaLine', 'adminUid', 'createdAt']) &&
+                       isValidDirectory(incoming(), spaceCode);
+      allow delete: if isSignedIn() && isValidId(spaceCode) && existing().adminUid == request.auth.uid;
+    }
+
+    match /spaces/{spaceId} {
+      allow list: if isSignedIn() &&
+                     (request.auth.uid == resource.data.adminUid || request.auth.uid in resource.data.memberUids);
+      allow get: if isSignedIn() &&
+                    isValidId(spaceId) &&
+                    (request.auth.uid == existing().adminUid || request.auth.uid in existing().memberUids);
+
+      allow create: if isSignedIn() &&
+                       isValidId(spaceId) &&
+                       incoming().adminUid == request.auth.uid &&
+                       incoming().keys().hasAll(['adminUid', 'adminEmail', 'spaceCode', 'namaLine', 'memberUids', 'qrisMerchantName', 'qrisPayload', 'ewalletDana', 'ewalletDanaName', 'ewalletOvo', 'ewalletGopay', 'ewalletShopeePay', 'adminPinHash', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['adminUid', 'adminEmail', 'spaceCode', 'namaLine', 'memberUids', 'qrisMerchantName', 'qrisPayload', 'ewalletDana', 'ewalletDanaName', 'ewalletOvo', 'ewalletGopay', 'ewalletShopeePay', 'adminPinHash', 'createdAt', 'updatedAt']) &&
+                       isValidSpace(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(spaceId) &&
+                       existing().adminUid == request.auth.uid &&
+                       incoming().adminUid == existing().adminUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidSpace(incoming()) &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'namaLine', 'memberUids', 'qrisMerchantName', 'qrisPayload',
+                         'ewalletDana', 'ewalletDanaName', 'ewalletOvo', 'ewalletGopay',
+                         'ewalletShopeePay', 'adminPinHash', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(spaceId) && existing().adminUid == request.auth.uid;
+
+      match /joinRequests/{requesterUid} {
+        allow list: if isSignedIn() &&
+                       (resource.data.adminUid == request.auth.uid || resource.data.requesterUid == request.auth.uid);
+        allow get: if isSignedIn() &&
+                      isValidId(requesterUid) &&
+                      (request.auth.uid == requesterUid || existing().adminUid == request.auth.uid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(requesterUid) &&
+                         requesterUid == request.auth.uid &&
+                         exists(/databases/$(database)/documents/spaces/$(spaceId)) &&
+                         incoming().adminUid == get(/databases/$(database)/documents/spaces/$(spaceId)).data.adminUid &&
+                         incoming().status == 'PENDING' &&
+                         incoming().keys().hasAll(['spaceId', 'adminUid', 'requesterUid', 'email', 'nama', 'npk', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['spaceId', 'adminUid', 'requesterUid', 'email', 'phone', 'nama', 'npk', 'username', 'passwordHash', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidJoinRequest(incoming(), spaceId, requesterUid);
+
+        allow update: if isSignedIn() &&
+                         isValidId(requesterUid) &&
+                         isSpaceAdmin(spaceId) &&
+                         isValidJoinRequest(incoming(), spaceId, requesterUid) &&
+                         incoming().adminUid == existing().adminUid &&
+                         incoming().requesterUid == existing().requesterUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']);
+
+        allow delete: if isSignedIn() &&
+                         isValidId(requesterUid) &&
+                         (request.auth.uid == requesterUid || isSpaceAdmin(spaceId));
+      }
+
+      match /employees/{employeeId} {
+        allow list: if isSignedIn() &&
+                       (request.auth.uid == resource.data.adminUid || request.auth.uid in resource.data.memberUids);
+        allow get: if isSignedIn() &&
+                      isValidId(employeeId) &&
+                      (request.auth.uid == existing().adminUid || request.auth.uid in existing().memberUids);
+
+        allow create: if isSignedIn() &&
+                         isValidId(employeeId) &&
+                         incoming().keys().hasAll(['adminUid', 'memberUids', 'nama', 'npk', 'bagian', 'gajiKotor', 'aktif', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['adminUid', 'memberUids', 'nama', 'npk', 'bagian', 'gajiKotor', 'aktif', 'createdAt', 'updatedAt']) &&
+                         isValidEmployee(incoming(), request.auth.uid) &&
+                         isSpaceAdmin(spaceId);
+
+        allow update: if isSignedIn() &&
+                         isValidId(employeeId) &&
+                         isValidEmployee(incoming(), existing().adminUid) &&
+                         incoming().adminUid == existing().adminUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'memberUids', 'nama', 'npk', 'bagian', 'gajiKotor', 'aktif', 'updatedAt'
+                         ]) &&
+                         isSpaceAdmin(spaceId);
+
+        allow delete: if isSignedIn() && isValidId(employeeId) && isSpaceAdmin(spaceId);
+      }
+
+      match /transactions/{transactionId} {
+        allow list: if isSignedIn() &&
+                       (request.auth.uid == resource.data.adminUid || request.auth.uid in resource.data.memberUids);
+        allow get: if isSignedIn() &&
+                      isValidId(transactionId) &&
+                      (request.auth.uid == existing().adminUid || request.auth.uid in existing().memberUids);
+
+        allow create: if isSignedIn() &&
+                         isValidId(transactionId) &&
+                         incoming().keys().hasAll(['adminUid', 'memberUids', 'karyawanId', 'namaKaryawan', 'npkKaryawan', 'jenis', 'nominal', 'bulanTahun', 'tanggalIso', 'keterangan', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['adminUid', 'memberUids', 'karyawanId', 'namaKaryawan', 'npkKaryawan', 'jenis', 'nominal', 'bulanTahun', 'tanggalIso', 'keterangan', 'createdAt', 'updatedAt']) &&
+                         isValidTransaction(incoming(), request.auth.uid) &&
+                         (incoming().jenis != 'POTONGAN_KAS' || incoming().karyawanId != '') &&
+                         isSpaceAdmin(spaceId) &&
+                         (incoming().karyawanId == '' || exists(/databases/$(database)/documents/spaces/$(spaceId)/employees/$(incoming().karyawanId)));
+
+        allow update: if isSignedIn() &&
+                         isValidId(transactionId) &&
+                         isValidTransaction(incoming(), existing().adminUid) &&
+                         (incoming().jenis != 'POTONGAN_KAS' || incoming().karyawanId != '') &&
+                         incoming().adminUid == existing().adminUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'memberUids', 'karyawanId', 'namaKaryawan', 'npkKaryawan',
+                           'jenis', 'nominal', 'bulanTahun', 'tanggalIso', 'keterangan', 'updatedAt'
+                         ]) &&
+                         isSpaceAdmin(spaceId);
+
+        allow delete: if isSignedIn() && isValidId(transactionId) && isSpaceAdmin(spaceId);
+      }
+
+      match /payments/{paymentId} {
+        allow list: if isSignedIn() &&
+                       (request.auth.uid == resource.data.adminUid ||
+                        request.auth.uid in resource.data.memberUids ||
+                        request.auth.uid == resource.data.payerUid);
+        allow get: if isSignedIn() &&
+                      isValidId(paymentId) &&
+                      (request.auth.uid == existing().adminUid ||
+                       request.auth.uid in existing().memberUids ||
+                       request.auth.uid == existing().payerUid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(paymentId) &&
+                         incoming().payerUid == request.auth.uid &&
+                         incoming().status == 'MENUNGGU_VERIFIKASI' &&
+                         incoming().keys().hasAll(['adminUid', 'memberUids', 'payerUid', 'karyawanId', 'namaKaryawan', 'npkKaryawan', 'metode', 'nominal', 'bulanTahun', 'tanggalIso', 'referensi', 'status', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['adminUid', 'memberUids', 'payerUid', 'karyawanId', 'namaKaryawan', 'npkKaryawan', 'metode', 'nominal', 'bulanTahun', 'tanggalIso', 'referensi', 'status', 'createdAt', 'updatedAt']) &&
+                         isValidPayment(incoming()) &&
+                         isSpaceMember(spaceId) &&
+                         incoming().adminUid == get(/databases/$(database)/documents/spaces/$(spaceId)).data.adminUid;
+
+        allow update: if isSignedIn() &&
+                         isValidId(paymentId) &&
+                         isValidPayment(incoming()) &&
+                         incoming().adminUid == existing().adminUid &&
+                         incoming().payerUid == existing().payerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'memberUids', 'status', 'referensi', 'updatedAt'
+                         ]) &&
+                         isSpaceAdmin(spaceId);
+
+        allow delete: if isSignedIn() &&
+                         isValidId(paymentId) &&
+                         (isSpaceAdmin(spaceId) || (existing().payerUid == request.auth.uid && existing().status == 'MENUNGGU_VERIFIKASI'));
+      }
+
+      match /proofs/{proofId} {
+        allow list: if isSignedIn() &&
+                       (request.auth.uid == resource.data.adminUid ||
+                        request.auth.uid in resource.data.memberUids ||
+                        request.auth.uid == resource.data.uploaderUid);
+        allow get: if isSignedIn() &&
+                      isValidId(proofId) &&
+                      (request.auth.uid == existing().adminUid ||
+                       request.auth.uid in existing().memberUids ||
+                       request.auth.uid == existing().uploaderUid);
+
+        allow create: if isSignedIn() &&
+                         isValidId(proofId) &&
+                         incoming().uploaderUid == request.auth.uid &&
+                         incoming().keys().hasAll(['adminUid', 'memberUids', 'uploaderUid', 'uploaderName', 'karyawanId', 'namaKaryawan', 'npkKaryawan', 'kategori', 'nominal', 'bulanTahun', 'tanggalIso', 'catatan', 'linkedTransactionId', 'photoBase64', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['adminUid', 'memberUids', 'uploaderUid', 'uploaderName', 'karyawanId', 'namaKaryawan', 'npkKaryawan', 'kategori', 'nominal', 'bulanTahun', 'tanggalIso', 'catatan', 'linkedTransactionId', 'photoBase64', 'createdAt', 'updatedAt']) &&
+                         isValidProof(incoming()) &&
+                         isSpaceMember(spaceId) &&
+                         incoming().adminUid == get(/databases/$(database)/documents/spaces/$(spaceId)).data.adminUid &&
+                         (isSpaceAdmin(spaceId) || incoming().kategori in ['PEMBAYARAN_DANA', 'PEMBAYARAN_QRIS']);
+
+        allow update: if isSignedIn() &&
+                         isValidId(proofId) &&
+                         isValidProof(incoming()) &&
+                         incoming().adminUid == existing().adminUid &&
+                         incoming().uploaderUid == existing().uploaderUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'memberUids', 'catatan', 'linkedTransactionId', 'updatedAt'
+                         ]) &&
+                         isSpaceAdmin(spaceId);
+
+        allow delete: if isSignedIn() &&
+                         isValidId(proofId) &&
+                         (isSpaceAdmin(spaceId) || existing().uploaderUid == request.auth.uid);
+      }
+
+      match /userAccounts/{accountId} {
+        allow list: if isSignedIn() &&
+                       (request.auth.uid == resource.data.adminUid ||
+                        request.auth.uid in resource.data.memberUids);
+        allow get: if isSignedIn() &&
+                      isValidId(accountId) &&
+                      (request.auth.uid == existing().adminUid ||
+                       request.auth.uid in existing().memberUids);
+
+        allow create: if isSignedIn() &&
+                         isValidId(accountId) &&
+                         isSpaceMember(spaceId) &&
+                         (incoming().ownerUid == request.auth.uid || isSpaceAdmin(spaceId)) &&
+                         incoming().adminUid == get(/databases/$(database)/documents/spaces/$(spaceId)).data.adminUid &&
+                         incoming().keys().hasAll(['adminUid', 'memberUids', 'ownerUid', 'username', 'passwordHash', 'nama', 'npk', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['adminUid', 'memberUids', 'ownerUid', 'username', 'passwordHash', 'nama', 'npk', 'email', 'phone', 'createdAt', 'updatedAt']) &&
+                         isValidUserAccount(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(accountId) &&
+                         (isSpaceAdmin(spaceId) || existing().ownerUid == request.auth.uid) &&
+                         isValidUserAccount(incoming()) &&
+                         incoming().adminUid == existing().adminUid &&
+                         incoming().ownerUid == existing().ownerUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'memberUids', 'passwordHash', 'nama', 'npk', 'email', 'phone', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() &&
+                         isValidId(accountId) &&
+                         (isSpaceAdmin(spaceId) || existing().ownerUid == request.auth.uid);
+      }
+    }
+  }
+}

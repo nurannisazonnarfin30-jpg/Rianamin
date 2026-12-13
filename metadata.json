@@ -1,0 +1,6 @@
+{
+  "name": "Kas Line 82",
+  "description": "Aplikasi kas rekapan Line 82 dengan pencatatan transaksi kas masuk dan keluar, manajemen data karyawan, serta nomor NPK.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
